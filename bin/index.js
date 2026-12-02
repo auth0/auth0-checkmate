@@ -48,7 +48,7 @@ Handlebars.registerHelper("chooseFont", function (locale) {
   }
 });
 Handlebars.registerHelper("replace", function (str, search, replace) {
-  return str.replace(search, replace);
+  return str.replace(search, Handlebars.escapeExpression(replace));
 });
 Handlebars.registerHelper("and", (a, b) => a && b); // Logical AND
 Handlebars.registerHelper("inc", (a) => parseInt(a) + 1);

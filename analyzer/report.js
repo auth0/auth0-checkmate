@@ -45,7 +45,7 @@ Handlebars.registerHelper("chooseFont", function (locale) {
   return "DM Sans, sans-serif";
 });
 Handlebars.registerHelper("replace", function (str, search, replace) {
-  return str.replace(search, replace);
+  return str.replace(search, Handlebars.escapeExpression(replace));
 });
 Handlebars.registerHelper("and", (a, b) => a && b);
 Handlebars.registerHelper("inc", (a) => parseInt(a) + 1);
@@ -54,6 +54,16 @@ const templateData = fs.readFileSync(
   path.join(__dirname, "../views/pdf_cli_report.handlebars"),
   "utf8"
 );
+
+// Finding messages are rendered unescaped ({{{message}}}) because the locale
+// strings carry markup, so tenant-controlled arguments are escaped on the way in.
+const i18nEscaped = (key, ...args) =>
+  i18n.__(
+    key,
+    ...args.map((arg) =>
+      typeof arg === "string" ? Handlebars.escapeExpression(arg) : arg,
+    ),
+  );
 
 function normalizeValidatorSelection(selection) {
   return _.uniq(
@@ -271,29 +281,28 @@ async function generateReport(locale, tenantConfig, config) {
       switch (report.name) {
         case "checkCustomDomain":
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`checkCustomDomain.${cd.field}`, cd.value);
+            cd.message = i18nEscaped(`checkCustomDomain.${cd.field}`, cd.value);
           });
           break;
         case "checkEmailProvider":
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`checkEmailProvider.${cd.field}`, cd.value);
+            cd.message = i18nEscaped(`checkEmailProvider.${cd.field}`, cd.value);
           });
           break;
         case "checkEmailTemplates":
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`checkEmailTemplates.${cd.field}`, cd.value);
+            cd.message = i18nEscaped(`checkEmailTemplates.${cd.field}`, cd.value);
           });
           break;
         case "checkErrorPageTemplate":
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`checkErrorPageTemplate.${cd.field}`, cd.value);
+            cd.message = i18nEscaped(`checkErrorPageTemplate.${cd.field}`, cd.value);
           });
           break;
         case "checkLogStream":
         case "checkEventStreams":
           report.details.forEach((cd) => {
-            cd.message = i18n.__(
-              `${report.name}.${cd.field}`,
+            cd.message = i18nEscaped(`${report.name}.${cd.field}`,
               cd.name,
               cd.type,
               cd.stream_status,
@@ -302,7 +311,7 @@ async function generateReport(locale, tenantConfig, config) {
           break;
         case "checkTenantSettings":
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`checkTenantSettings.${cd.field}`, cd.value);
+            cd.message = i18nEscaped(`checkTenantSettings.${cd.field}`, cd.value);
           });
           break;
         case "checkPasswordPolicy":
@@ -311,8 +320,7 @@ async function generateReport(locale, tenantConfig, config) {
         case "checkPromotedDBConnection":
         case "checkPasswordComplexity":
           report.details.forEach((cd) => {
-            cd.message = i18n.__(
-              `${report.name}.${cd.field}`,
+            cd.message = i18nEscaped(`${report.name}.${cd.field}`,
               cd.name,
               cd.value,
             );
@@ -322,8 +330,7 @@ async function generateReport(locale, tenantConfig, config) {
         case "checkAuthenticationMethods":
           report.pre_requisites = i18n.__(`${report.name}.pre_requisites`);
           report.details.forEach((cd) => {
-            cd.message = i18n.__(
-              `${report.name}.${cd.field}`,
+            cd.message = i18nEscaped(`${report.name}.${cd.field}`,
               cd.name,
               cd.value,
             );
@@ -338,8 +345,7 @@ async function generateReport(locale, tenantConfig, config) {
             client.values.forEach((detail) => {
               detail.report.forEach((c) => {
                 c.name = client.name;
-                c.message = i18n.__(
-                  `${report.name}.${c.field}`,
+                c.message = i18nEscaped(`${report.name}.${c.field}`,
                   c.client_id,
                   c.value || "RS256",
                 );
@@ -356,8 +362,7 @@ async function generateReport(locale, tenantConfig, config) {
             client.values.forEach((detail) => {
               detail.report.forEach((c) => {
                 c.name = client.name;
-                c.message = i18n.__(
-                  `${report.name}.${c.field}`,
+                c.message = i18nEscaped(`${report.name}.${c.field}`,
                   c.value,
                   c.name,
                   c.app_type || "unknown",
@@ -378,7 +383,7 @@ async function generateReport(locale, tenantConfig, config) {
             client.values.forEach((detail) => {
               detail.report.forEach((c) => {
                 c.name = client.name;
-                c.message = i18n.__(`${report.name}.${c.field}`, c.value);
+                c.message = i18nEscaped(`${report.name}.${c.field}`, c.value);
               });
             });
           });
@@ -392,8 +397,7 @@ async function generateReport(locale, tenantConfig, config) {
             client.values.forEach((detail) => {
               detail.report.forEach((c) => {
                 c.name = client.name;
-                c.message = i18n.__(
-                  `${report.name}.${c.field}`,
+                c.message = i18nEscaped(`${report.name}.${c.field}`,
                   c.name,
                   c.app_type,
                 );
@@ -413,8 +417,7 @@ async function generateReport(locale, tenantConfig, config) {
               statusOrder.indexOf(item.status),
             );
             sortedData.forEach((c) => {
-              c.message = i18n.__(
-                `checkRefreshToken.${c.field}`,
+              c.message = i18nEscaped(`checkRefreshToken.${c.field}`,
                 c.name,
                 c.value
               );
@@ -424,7 +427,7 @@ async function generateReport(locale, tenantConfig, config) {
         case "checkUniversalLogin":
           report.disclaimer = i18n.__(`${report.name}.disclaimer`);
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`${report.name}.${cd.field}`, cd.value);
+            cd.message = i18nEscaped(`${report.name}.${cd.field}`, cd.value);
           });
           break;
         case "checkPasswordResetMFA":
@@ -445,16 +448,15 @@ async function generateReport(locale, tenantConfig, config) {
               // Build HTML per script
               const htmlSections = Object.entries(groupedByScript).map(([scriptName, items]) => {
                 const listItems = items.map((c) => {
-                  const message = i18n.__(
-                    `${report.name}.${c.field}`,
+                  const message = i18nEscaped(`${report.name}.${c.field}`,
                     c.variableName,
                     c.line,
                     c.column
                   );
                   return `<li>${message}</li>`;
                 }).join("\n");
-                const dasTitle = i18n.__(`${report.name}.action_script_title`,
-                  Handlebars.escapeExpression(scriptName));
+                const dasTitle = i18nEscaped(`${report.name}.action_script_title`,
+                  scriptName);
                 return `<p>${dasTitle}<p>\n<ul>\n${listItems}\n</ul>`;
               });
 
@@ -481,27 +483,27 @@ async function generateReport(locale, tenantConfig, config) {
           res.forEach((item) => {
             item.values.forEach((detail) => {
               detail.report.forEach((c) => {
-                c.message = i18n.__(`${report.name}.${c.field}`, c.value);
+                c.message = i18nEscaped(`${report.name}.${c.field}`, c.value);
               });
             });
           });
           break;
         case "checkDependencies":
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`${report.name}.${cd.field}`, cd.value);
+            cd.message = i18nEscaped(`${report.name}.${cd.field}`, cd.value);
             cd.vulnFindings = cd.vulnFindings || [];
           });
           break;
         case "checkNetworkACL":
           report.disclaimer = i18n.__(`${report.name}.disclaimer`);
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`${report.name}.${cd.field}`, cd.value);
+            cd.message = i18nEscaped(`${report.name}.${cd.field}`, cd.value);
           });
           break;
         case "checkBlockCanonicalDomain":
           report.disclaimer = i18n.__(`${report.name}.disclaimer`);
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`${report.name}.${cd.field}`, cd.customDomains, cd.value);
+            cd.message = i18nEscaped(`${report.name}.${cd.field}`, cd.customDomains, cd.value);
           });
           break;
         case "checkManagementAPIACL":
@@ -520,7 +522,7 @@ async function generateReport(locale, tenantConfig, config) {
           report.advisory = i18n.__(`${report.name}.advisory`);
           report.details.forEach((detail) => {
             detail.report.forEach((c) => {
-              c.message = i18n.__(`${report.name}.${c.field}`, c.api_name);
+              c.message = i18nEscaped(`${report.name}.${c.field}`, c.api_name);
             });
           });
           break;
@@ -533,8 +535,7 @@ async function generateReport(locale, tenantConfig, config) {
             api.values.forEach((detail) => {
               detail.report.forEach((c) => {
                 c.name = api.name;
-                c.message = i18n.__(
-                  `${report.name}.${c.field}`,
+                c.message = i18nEscaped(`${report.name}.${c.field}`,
                   c.api_name,
                   c.value
                 );
@@ -549,7 +550,7 @@ async function generateReport(locale, tenantConfig, config) {
           res.forEach((item) => {
             item.values.forEach((detail) => {
               detail.report.forEach((c) => {
-                c.message = i18n.__(`${report.name}.${c.field}`, c.value);
+                c.message = i18nEscaped(`${report.name}.${c.field}`, c.value);
               });
             });
           });
@@ -562,14 +563,14 @@ async function generateReport(locale, tenantConfig, config) {
           res.forEach((item) => {
             item.values.forEach((detail) => {
               detail.report.forEach((c) => {
-                c.message = i18n.__(`${report.name}.${c.field}`, c.value);
+                c.message = i18nEscaped(`${report.name}.${c.field}`, c.value);
               });
             });
           });
           break;
         default:
           report.details.forEach((cd) => {
-            cd.message = i18n.__(`${report.name}.${cd.field}`, cd.value);
+            cd.message = i18nEscaped(`${report.name}.${cd.field}`, cd.value);
           });
           break;
       }
@@ -597,8 +598,7 @@ async function generateReport(locale, tenantConfig, config) {
     (report.summary = summary), (report.full_report = fullReport);
     report.tenantConfig = tenantConfig;
     report.list_of_validators = list_of_validators;
-    report.validator_summary = i18n.__(
-      "validator_summary",
+    report.validator_summary = i18nEscaped("validator_summary",
       total_validators,
       config.auth0Domain,
     );

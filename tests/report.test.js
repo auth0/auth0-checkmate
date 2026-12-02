@@ -345,6 +345,40 @@ describe("report.js", function () {
     });
   });
 
+  describe("Tenant value escaping", function () {
+    it("should escape application names and the tenant domain in finding messages", async function () {
+      delete require.cache[require.resolve("../analyzer/report.js")];
+      const { generateReport, generateHtml } = require("../analyzer/report.js");
+      const clientName = '<img src=x onerror="alert(1)">';
+      const escapedClientName =
+        "&lt;img src&#x3D;x onerror&#x3D;&quot;alert(1)&quot;&gt;";
+      const domain = "<b>tenant</b>.auth0.com";
+      const tenantConfig = buildTenantConfig();
+      tenantConfig.clients = [{
+        name: clientName,
+        client_id: "client-1",
+        app_type: "spa",
+        is_first_party: true,
+        grant_types: ["authorization_code", "implicit"],
+      }];
+
+      const report = await generateReport("en", tenantConfig, {
+        auth0Domain: domain,
+        selectedValidators: ["checkGrantTypes"],
+      });
+
+      const messages = JSON.stringify(report.full_report);
+      expect(messages).to.include(escapedClientName);
+      expect(messages).not.to.include(clientName);
+      expect(report.validator_summary).to.include("&lt;b&gt;tenant&lt;/b&gt;");
+      expect(report.validator_summary).not.to.include(domain);
+
+      const html = await generateHtml(report, domain, "en");
+      expect(html).not.to.include(clientName);
+      expect(html).not.to.include("&amp;lt;");
+    });
+  });
+
   describe("getValidatorNames", function () {
     it("should list every available validator name", function () {
       delete require.cache[require.resolve("../analyzer/report.js")];
