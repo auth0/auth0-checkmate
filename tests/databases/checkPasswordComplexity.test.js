@@ -119,4 +119,68 @@ describe("checkPasswordComplexity", function () {
     expect(report[2].field).to.equal("password_complexity_not_configured");
     expect(report[2].status).to.equal(CONSTANTS.FAIL);
   });
+
+  describe("flexible password policy (password_options)", function () {
+    it("should read min_length from password_options.complexity (fail)", async function () {
+      const options = {
+        databases: [
+          { name: "Flexible DB", options: { password_options: { complexity: { min_length: 8 } } } },
+        ],
+      };
+
+      const { details: report } = await checkPasswordComplexity(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_min_length_fail");
+      expect(report[0].status).to.equal(CONSTANTS.FAIL);
+      expect(report[0].value).to.equal(8);
+    });
+
+    it("should read min_length from password_options.complexity (success)", async function () {
+      const options = {
+        databases: [
+          { name: "Flexible DB", options: { password_options: { complexity: { min_length: 14 } } } },
+        ],
+      };
+
+      const { details: report } = await checkPasswordComplexity(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_min_length_success");
+      expect(report[0].status).to.equal(CONSTANTS.SUCCESS);
+      expect(report[0].value).to.equal(14);
+    });
+  });
+
+  describe("backwards compatibility with legacy password_complexity_options", function () {
+    it("should prefer legacy password_complexity_options when both are present", async function () {
+      const options = {
+        databases: [
+          {
+            name: "Mixed DB",
+            options: {
+              password_complexity_options: { min_length: 8 },
+              password_options: { complexity: { min_length: 14 } },
+            },
+          },
+        ],
+      };
+
+      const { details: report } = await checkPasswordComplexity(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_min_length_fail");
+      expect(report[0].value).to.equal(8);
+    });
+
+    it("should report not configured when legacy is empty and password_options has no complexity", async function () {
+      const options = {
+        databases: [
+          { name: "Legacy DB", options: { password_complexity_options: {}, password_options: {} } },
+        ],
+      };
+
+      const { details: report } = await checkPasswordComplexity(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_complexity_not_configured");
+      expect(report[0].status).to.equal(CONSTANTS.FAIL);
+    });
+  });
 });

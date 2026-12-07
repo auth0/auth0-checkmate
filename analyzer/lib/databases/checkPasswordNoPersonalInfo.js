@@ -68,8 +68,16 @@ function checkPasswordNoPersonalInfo(options) {
     }
     databases.forEach((connection) => {
       //Disallow Personal Data
-      if (connection.options.password_no_personal_info) {
-        if (connection.options.password_no_personal_info.enable) {
+      // Legacy uses `password_no_personal_info.enable`; flexible password policy uses `password_options.profile_data.active`.
+      const legacyNoPersonalInfo = connection.options.password_no_personal_info;
+      const noPersonalInfo =
+        legacyNoPersonalInfo ||
+        _.get(connection, "options.password_options.profile_data");
+      if (noPersonalInfo) {
+        const enabled = legacyNoPersonalInfo
+          ? noPersonalInfo.enable
+          : noPersonalInfo.active;
+        if (enabled) {
           report.push({
             name: connection.name,
             status: CONSTANTS.SUCCESS,

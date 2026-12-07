@@ -55,6 +55,34 @@ const _ = require("lodash");
 const executeCheck = require("../executeCheck");
 const CONSTANTS = require("../constants");
 
+// Minimum length matching the legacy "good" password policy level.
+const FLEXIBLE_POLICY_MIN_LENGTH = 8;
+
+// Flexible password policy stores its configuration in `options.password_options`
+// and removes the legacy `options.passwordPolicy` attribute.
+function checkFlexiblePasswordPolicy(connection) {
+  const minLength = _.get(
+    connection,
+    "options.password_options.complexity.min_length",
+  );
+  if (!_.isNumber(minLength)) {
+    return {
+      name: connection.name,
+      field: "flexible_password_policy_no_min_length",
+      status: CONSTANTS.FAIL,
+    };
+  }
+  const passes = minLength >= FLEXIBLE_POLICY_MIN_LENGTH;
+  return {
+    name: connection.name,
+    field: passes
+      ? "flexible_password_policy_success"
+      : "flexible_password_policy_fail",
+    status: passes ? CONSTANTS.SUCCESS : CONSTANTS.FAIL,
+    value: minLength,
+  };
+}
+
 function checkPasswordPolicy(options) {
   const { databases } = options || [];
   return executeCheck("checkPasswordPolicy", (callback) => {
@@ -67,6 +95,13 @@ function checkPasswordPolicy(options) {
       return callback(report);
     }
     databases.forEach((connection) => {
+      if (
+        !connection.options.passwordPolicy &&
+        !_.isEmpty(_.get(connection, "options.password_options"))
+      ) {
+        report.push(checkFlexiblePasswordPolicy(connection));
+        return;
+      }
       var status = CONSTANTS.FAIL;
       switch (connection.options.passwordPolicy) {
         case "none":

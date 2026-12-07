@@ -93,4 +93,54 @@ describe("checkPasswordHistory", function () {
     expect(report[1].status).to.equal(CONSTANTS.SUCCESS);
     expect(report[1].value).to.equal(10);
   });
+
+  describe("flexible password policy (password_options)", function () {
+    it("should report enabled when password_options.history.active is true", async function () {
+      const options = {
+        databases: [
+          { name: "Flexible DB", options: { password_options: { history: { active: true, size: 10 } } } },
+        ],
+      };
+
+      const { details: report } = await checkPasswordHistory(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_history_enabled");
+      expect(report[0].status).to.equal(CONSTANTS.SUCCESS);
+      expect(report[0].value).to.equal(10);
+    });
+
+    it("should report disabled when password_options.history.active is false", async function () {
+      const options = {
+        databases: [
+          { name: "Flexible DB", options: { password_options: { history: { active: false, size: 5 } } } },
+        ],
+      };
+
+      const { details: report } = await checkPasswordHistory(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_history_disabled");
+      expect(report[0].status).to.equal(CONSTANTS.FAIL);
+    });
+  });
+
+  describe("backwards compatibility with legacy password_history", function () {
+    it("should prefer legacy password_history when both are present", async function () {
+      const options = {
+        databases: [
+          {
+            name: "Mixed DB",
+            options: {
+              password_history: { enable: false, size: 5 },
+              password_options: { history: { active: true, size: 10 } },
+            },
+          },
+        ],
+      };
+
+      const { details: report } = await checkPasswordHistory(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_history_disabled");
+      expect(report[0].status).to.equal(CONSTANTS.FAIL);
+    });
+  });
 });
