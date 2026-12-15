@@ -14,6 +14,8 @@ module.exports = {
   DEFAULT_IDLE_SESSION_LIFETIME: "72h",
   DEFAULT_SESSION_LIFETIME: "168h",
   DEFAULT_SESSION_COOKIE_MODE: "persistent",
+  // Minimum length matching the legacy "good" password policy level.
+  FLEXIBLE_PASSWORD_POLICY_MIN_LENGTH: 8,
   CUSTOM_DOMAIN_SCOPE: "read:custom_domains",
   CLIENTS_SCOPE: "read:clients",
   DBCONNECTIONS_SCOPE: "read:connections",

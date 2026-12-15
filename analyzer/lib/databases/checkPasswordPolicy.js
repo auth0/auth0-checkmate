@@ -55,9 +55,6 @@ const _ = require("lodash");
 const executeCheck = require("../executeCheck");
 const CONSTANTS = require("../constants");
 
-// Minimum length matching the legacy "good" password policy level.
-const FLEXIBLE_POLICY_MIN_LENGTH = 8;
-
 // Flexible password policy stores its configuration in `options.password_options`
 // and removes the legacy `options.passwordPolicy` attribute.
 function checkFlexiblePasswordPolicy(connection) {
@@ -72,7 +69,7 @@ function checkFlexiblePasswordPolicy(connection) {
       status: CONSTANTS.FAIL,
     };
   }
-  const passes = minLength >= FLEXIBLE_POLICY_MIN_LENGTH;
+  const passes = minLength >= CONSTANTS.FLEXIBLE_PASSWORD_POLICY_MIN_LENGTH;
   return {
     name: connection.name,
     field: passes
