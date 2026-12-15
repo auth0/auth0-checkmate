@@ -246,7 +246,10 @@
 		"severity_message": "%s connections require an updated password policy",
 		"no_database_connections_found": "No Database connections are configured",
 		"password_policy": "The current password policy for %s is set to %s",
-		"missing_password_policy": "The connection %s is missing a password policy"
+		"missing_password_policy": "The connection %s is missing a password policy",
+		"flexible_password_policy_success": "The connection %s uses the flexible password policy with a minimum password length of %s",
+		"flexible_password_policy_fail": "The connection %s uses the flexible password policy with a minimum password length of %s, which is below the recommended minimum of 8 characters",
+		"flexible_password_policy_no_min_length": "The connection %s uses the flexible password policy but no minimum password length is configured"
 	},
 	"checkPasswordHistory": {
 		"title": "Databases - Password History",

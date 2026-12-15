@@ -68,8 +68,13 @@ function checkPasswordHistory(options) {
     }
     databases.forEach((connection) => {
       //Check Password History
-      if (connection.options.password_history) {
-        if (!connection.options.password_history.enable) {
+      // Legacy uses `password_history.enable`; flexible password policy uses `password_options.history.active`.
+      const legacyHistory = connection.options.password_history;
+      const history =
+        legacyHistory || _.get(connection, "options.password_options.history");
+      if (history) {
+        const enabled = legacyHistory ? history.enable : history.active;
+        if (!enabled) {
           report.push({
             name: connection.name,
             status: CONSTANTS.FAIL,
@@ -80,7 +85,7 @@ function checkPasswordHistory(options) {
             name: connection.name,
             field: "password_history_enabled",
             status: CONSTANTS.SUCCESS,
-            value: connection.options.password_history.size,
+            value: history.size,
           });
         }
       }

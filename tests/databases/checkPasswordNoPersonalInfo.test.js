@@ -87,4 +87,53 @@ describe("checkPasswordNoPersonalInfo", function () {
     expect(report[1].field).to.equal("password_no_personal_info_enable");
     expect(report[1].status).to.equal(CONSTANTS.SUCCESS);
   });
+
+  describe("flexible password policy (password_options)", function () {
+    it("should report enabled when password_options.profile_data.active is true", async function () {
+      const options = {
+        databases: [
+          { name: "Flexible DB", options: { password_options: { profile_data: { active: true } } } },
+        ],
+      };
+
+      const { details: report } = await checkPasswordNoPersonalInfo(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_no_personal_info_enable");
+      expect(report[0].status).to.equal(CONSTANTS.SUCCESS);
+    });
+
+    it("should report disabled when password_options.profile_data.active is false", async function () {
+      const options = {
+        databases: [
+          { name: "Flexible DB", options: { password_options: { profile_data: { active: false } } } },
+        ],
+      };
+
+      const { details: report } = await checkPasswordNoPersonalInfo(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_no_personal_info_disabled");
+      expect(report[0].status).to.equal(CONSTANTS.FAIL);
+    });
+  });
+
+  describe("backwards compatibility with legacy password_no_personal_info", function () {
+    it("should prefer legacy password_no_personal_info when both are present", async function () {
+      const options = {
+        databases: [
+          {
+            name: "Mixed DB",
+            options: {
+              password_no_personal_info: { enable: true },
+              password_options: { profile_data: { active: false } },
+            },
+          },
+        ],
+      };
+
+      const { details: report } = await checkPasswordNoPersonalInfo(options);
+      expect(report).to.have.lengthOf(1);
+      expect(report[0].field).to.equal("password_no_personal_info_enable");
+      expect(report[0].status).to.equal(CONSTANTS.SUCCESS);
+    });
+  });
 });

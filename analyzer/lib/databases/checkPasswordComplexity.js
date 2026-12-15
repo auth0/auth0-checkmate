@@ -68,21 +68,27 @@ function checkPasswordComplexity(options) {
     }
     databases.forEach((connection) => {
       //Check password complexity and minimum length.
-      if (!_.isEmpty(connection.options.password_complexity_options)) {
+      // Legacy uses `password_complexity_options`; flexible password policy uses `password_options.complexity`.
+      const complexity = !_.isEmpty(
+        connection.options.password_complexity_options,
+      )
+        ? connection.options.password_complexity_options
+        : _.get(connection, "options.password_options.complexity");
+      if (!_.isEmpty(complexity)) {
         // Recommend NIST standards
-        if (connection.options.password_complexity_options.min_length < 12) {
+        if (complexity.min_length < 12) {
           report.push({
             name: connection.name,
             field: "password_min_length_fail",
             status: CONSTANTS.FAIL,
-            value: connection.options.password_complexity_options.min_length,
+            value: complexity.min_length,
           });
         } else {
           report.push({
             name: connection.name,
             status: CONSTANTS.SUCCESS,
             field: "password_min_length_success",
-            value: connection.options.password_complexity_options.min_length,
+            value: complexity.min_length,
           });
         }
       } else {
