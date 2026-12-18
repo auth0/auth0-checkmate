@@ -74,16 +74,22 @@ function validateGrantTypesForApp(app) {
         "authorization_code",
         "refresh_token",
         "client_credentials",
-      ]; // Authorization Code with PKCE and Refresh Tokens
+        "urn:okta:params:oauth:grant-type:webauthn",
+      ]; // Authorization Code with PKCE and Refresh Tokens, Passkey
       break;
     case "spa":
-      requiredGrantTypes = ["authorization_code", "refresh_token"]; // Implicit (only for older apps) or Authorization Code with PKCE
+      requiredGrantTypes = [
+        "authorization_code",
+        "refresh_token",
+        "urn:okta:params:oauth:grant-type:webauthn",
+      ]; // Implicit (only for older apps) or Authorization Code with PKCE
       break;
     case "native":
       requiredGrantTypes = [
         "authorization_code",
         "refresh_token",
         "urn:ietf:params:oauth:grant-type:device_code",
+        "urn:okta:params:oauth:grant-type:webauthn",
       ]; // Authorization Code with PKCE and Refresh Tokens, Device Code, this abou thow to skip this if extended granty_type is used
       break;
     case "non_interactive":
